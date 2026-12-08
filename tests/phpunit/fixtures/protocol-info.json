@@ -2,10 +2,10 @@
     "version": {
         "major": 1,
         "minor": 26,
-        "patch": 60,
-        "revision": 0,
+        "patch": 70,
+        "revision": 26,
         "beta": false,
-        "protocol_version": 2225
+        "protocol_version": 2259
     },
     "packets": {
         "ActorEventPacket": 27,
@@ -254,6 +254,13 @@
         "UpdateSoftEnumPacket": 114,
         "UpdateSubChunkBlocksPacket": 172,
         "UpdateTradePacket": 80,
-        "VoxelShapesPacket": 337
+        "VoxelShapesPacket": 337,
+        "ChatPacket": 361,
+        "ServerboundRequestOnlineMusicPlaybackPacket": 362,
+        "ClientboundOnlineMusicPlaybackResponsePacket": 363,
+        "PlayerToggleArmorVisibilityRequestPacket": 364,
+        "ClientboundMusicPlaybackFailurePacket": 365,
+        "VirtualContainerOpenPacket": 366,
+        "VirtualContainerClosePacket": 367
     }
 }

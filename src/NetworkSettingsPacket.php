@@ -37,6 +37,7 @@ class NetworkSettingsPacket extends DataPacket implements ClientboundPacket{
 	private bool $enableClientThrottling;
 	private int $clientThrottleThreshold;
 	private float $clientThrottleScalar;
+	public int $sctpRecoveryProfile = 0;
 
 	/**
 	 * @generate-create-func
@@ -76,6 +77,9 @@ class NetworkSettingsPacket extends DataPacket implements ClientboundPacket{
 		$this->enableClientThrottling = CommonTypes::getBool($in);
 		$this->clientThrottleThreshold = Byte::readUnsigned($in);
 		$this->clientThrottleScalar = LE::readFloat($in);
+		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_70){
+			$this->sctpRecoveryProfile = Byte::readUnsigned($in);
+		}
 	}
 
 	protected function encodePayload(ByteBufferWriter $out, int $protocolId) : void{
@@ -84,6 +88,9 @@ class NetworkSettingsPacket extends DataPacket implements ClientboundPacket{
 		CommonTypes::putBool($out, $this->enableClientThrottling);
 		Byte::writeUnsigned($out, $this->clientThrottleThreshold);
 		LE::writeFloat($out, $this->clientThrottleScalar);
+		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_70){
+			Byte::writeUnsigned($out, $this->sctpRecoveryProfile);
+		}
 	}
 
 	public function handle(PacketHandlerInterface $handler) : bool{

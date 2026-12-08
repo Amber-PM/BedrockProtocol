@@ -22,6 +22,7 @@ use pocketmine\network\mcpe\protocol\ProtocolInfo;
 use pocketmine\network\mcpe\protocol\serializer\CommonTypes;
 use pocketmine\network\mcpe\protocol\types\cereal\DynamicValue;
 use pocketmine\network\mcpe\protocol\types\cereal\DynamicValueType;
+use pocketmine\network\mcpe\protocol\types\ddui\update\DataStoreUpdateValue;
 use pocketmine\network\mcpe\protocol\types\GetTypeIdFromConstTrait;
 
 /**
@@ -36,7 +37,8 @@ final class DataStoreChange implements DataStoreOperation{
 		private string $name,
 		private string $property,
 		private int $updateCount,
-		private ?DynamicValue $data
+		private ?DynamicValue $data,
+		private ?DataStoreUpdateValue $primitiveData = null,
 	){}
 
 	public function getName() : string{ return $this->name; }
@@ -46,9 +48,13 @@ final class DataStoreChange implements DataStoreOperation{
 	public function getUpdateCount() : int{ return $this->updateCount; }
 
 	public function getData() : ?DynamicValue{ return $this->data; }
+	public function getPrimitiveData() : ?DataStoreUpdateValue{ return $this->primitiveData; }
 
 	public static function read(ByteBufferReader $in, int $protocolId) : self{
 		$name = CommonTypes::getString($in);
+		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_70){
+			return new self($name, "", LE::readUnsignedInt($in), null, DataStoreUpdateValue::readWithType($in));
+		}
 		$property = CommonTypes::getString($in);
 		$updateCount = $protocolId >= ProtocolInfo::PROTOCOL_1_26_40 ? LE::readUnsignedInt($in) : VarInt::readUnsignedInt($in);
 
@@ -65,6 +71,11 @@ final class DataStoreChange implements DataStoreOperation{
 
 	public function write(ByteBufferWriter $out, int $protocolId) : void{
 		CommonTypes::putString($out, $this->name);
+		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_70){
+			LE::writeUnsignedInt($out, $this->updateCount);
+			($this->primitiveData ?? throw new \InvalidArgumentException("Bedrock 26.70 requires a primitive data store value"))->writeWithType($out);
+			return;
+		}
 		CommonTypes::putString($out, $this->property);
 		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_40){
 			LE::writeUnsignedInt($out, $this->updateCount);

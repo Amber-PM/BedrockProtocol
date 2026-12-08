@@ -71,6 +71,7 @@ class TextPacket extends DataPacket implements ClientboundPacket, ServerboundPac
 	public string $xboxUserId = "";
 	public string $platformChatId = "";
 	public ?string $filteredMessage = null;
+	public bool $queue = false;
 
 	private static function messageOnly(int $type, string $message) : self{
 		$result = new self;
@@ -182,6 +183,9 @@ class TextPacket extends DataPacket implements ClientboundPacket, ServerboundPac
 				for($i = 0; $i < $count; ++$i){
 					$this->parameters[] = CommonTypes::getString($in);
 				}
+				if($protocolId >= ProtocolInfo::PROTOCOL_1_26_70){
+					$this->queue = CommonTypes::getBool($in);
+				}
 				break;
 		}
 
@@ -250,6 +254,9 @@ class TextPacket extends DataPacket implements ClientboundPacket, ServerboundPac
 				VarInt::writeUnsignedInt($out, count($this->parameters));
 				foreach($this->parameters as $p){
 					CommonTypes::putString($out, $p);
+				}
+				if($protocolId >= ProtocolInfo::PROTOCOL_1_26_70){
+					CommonTypes::putBool($out, $this->queue);
 				}
 				break;
 		}

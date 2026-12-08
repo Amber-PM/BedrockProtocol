@@ -203,20 +203,20 @@ final class ProtocolInfoGeneratorTest extends TestCase{
 	public static function templateVersionUpdates() : iterable{
 		yield 'other accepted 26.50 protocol' => [
 			[
-				'CURRENT_PROTOCOL = self::PROTOCOL_1_26_60' => 'CURRENT_PROTOCOL = self::PROTOCOL_1_26_50',
-				"'v26.60'" => "'v26.50'",
-				"'1.26.60'" => "'1.26.50'",
+				'CURRENT_PROTOCOL = self::PROTOCOL_1_26_70' => 'CURRENT_PROTOCOL = self::PROTOCOL_1_26_50',
+				"'v26.70'" => "'v26.50'",
+				"'1.26.70'" => "'1.26.50'",
 			],
 			['patch' => 50, 'protocol_version' => 2192]
 		];
 		//synthetic, only proves a later explicit update still regenerates
 		yield 'future protocol' => [
 			[
-				'CURRENT_PROTOCOL = self::PROTOCOL_1_26_60' => 'CURRENT_PROTOCOL = self::PROTOCOL_1_99_0',
+				'CURRENT_PROTOCOL = self::PROTOCOL_1_26_70' => 'CURRENT_PROTOCOL = self::PROTOCOL_1_99_0',
 				'self::PROTOCOL_1_26_60,' => 'self::PROTOCOL_1_26_60, self::PROTOCOL_1_99_0,',
 				'public const PROTOCOL_1_26_60 = 2225;' => 'public const PROTOCOL_1_99_0 = 9999; public const PROTOCOL_1_26_60 = 2225;',
-				"'v26.60'" => "'v99.0'",
-				"'1.26.60'" => "'1.99.0'",
+				"'v26.70'" => "'v99.0'",
+				"'1.26.70'" => "'1.99.0'",
 			],
 			['minor' => 99, 'patch' => 0, 'protocol_version' => 9999]
 		];
@@ -254,10 +254,10 @@ final class ProtocolInfoGeneratorTest extends TestCase{
 
 	public function testPacketChangesRequireExplicitCanonicalUpdate() : void{
 		$path = $this->directory . '/tools/ProtocolInfo.php.template';
-		$source = str_replace('public const SERVERBOUND_REGISTER_AUDIO_CONTENT_PACKET = 0x168;', "public const SERVERBOUND_REGISTER_AUDIO_CONTENT_PACKET = 0x168;\n\tpublic const EXAMPLE_PACKET = 0x169;", self::readFile($path));
+		$source = str_replace('public const SERVERBOUND_REGISTER_AUDIO_CONTENT_PACKET = 0x168;', "public const SERVERBOUND_REGISTER_AUDIO_CONTENT_PACKET = 0x168;\n\tpublic const EXAMPLE_PACKET = 0x170;", self::readFile($path));
 		file_put_contents($path, $source);
 		$input = self::validInput();
-		$input['packets']['ExamplePacket'] = 361;
+		$input['packets']['ExamplePacket'] = 368;
 		[$status, $output] = $this->runGenerator(json_encode($input, JSON_THROW_ON_ERROR));
 		self::assertSame(0, $status, $output);
 		self::assertSame($source, self::readFile($this->directory . '/src/ProtocolInfo.php'));
@@ -323,13 +323,13 @@ final class ProtocolInfoGeneratorTest extends TestCase{
 		$path = $this->directory . '/tools/ProtocolInfo.php.template';
 		$source = str_replace(
 			'public const SERVERBOUND_REGISTER_AUDIO_CONTENT_PACKET = 0x168;',
-			"public const SERVERBOUND_REGISTER_AUDIO_CONTENT_PACKET = 0x168;\n\tpublic const EXAMPLE_PACKET = 0x169;",
+			"public const SERVERBOUND_REGISTER_AUDIO_CONTENT_PACKET = 0x168;\n\tpublic const EXAMPLE_PACKET = 0x170;",
 			self::readFile($path)
 		);
 		file_put_contents($path, $source);
 
 		$input = self::validInput();
-		$input['packets']['ExamplePacket'] = 361;
+		$input['packets']['ExamplePacket'] = 368;
 
 		[$status, $output] = $this->runGenerator(json_encode($input, JSON_THROW_ON_ERROR));
 		self::assertSame(0, $status, $output);

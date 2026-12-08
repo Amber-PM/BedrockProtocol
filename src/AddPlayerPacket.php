@@ -129,7 +129,7 @@ class AddPlayerPacket extends DataPacket implements ClientboundPacket{
 			$this->links[$i] = CommonTypes::getEntityLink($in, $protocolId);
 		}
 		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_60){
-			$this->passengerBlockData = CommonTypes::readOptional($in, PassengerOfBlockData::read(...));
+			$this->passengerBlockData = CommonTypes::readOptional($in, static fn(ByteBufferReader $in) => PassengerOfBlockData::read($in, $protocolId));
 		}
 
 		$this->deviceId = CommonTypes::getString($in);
@@ -158,7 +158,7 @@ class AddPlayerPacket extends DataPacket implements ClientboundPacket{
 			CommonTypes::putEntityLink($out, $protocolId, $link);
 		}
 		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_60){
-			CommonTypes::writeOptional($out, $this->passengerBlockData, static fn(ByteBufferWriter $out, PassengerOfBlockData $data) => $data->write($out));
+			CommonTypes::writeOptional($out, $this->passengerBlockData, static fn(ByteBufferWriter $out, PassengerOfBlockData $data) => $data->write($out, $protocolId));
 		}
 
 		CommonTypes::putString($out, $this->deviceId);

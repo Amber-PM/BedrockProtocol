@@ -19,6 +19,7 @@ use pmmp\encoding\ByteBufferWriter;
 use pmmp\encoding\LE;
 use pocketmine\network\mcpe\protocol\serializer\CommonTypes;
 use pocketmine\network\mcpe\protocol\types\GatheringJoinInfo;
+use pocketmine\network\mcpe\protocol\types\TransferPlayerUIOptions;
 
 class TransferPacket extends DataPacket implements ClientboundPacket{
 	public const NETWORK_ID = ProtocolInfo::TRANSFER_PACKET;
@@ -27,6 +28,7 @@ class TransferPacket extends DataPacket implements ClientboundPacket{
 	public int $port = 19132;
 	public bool $reloadWorld;
 	public ?GatheringJoinInfo $gatheringsConfig = null;
+	public ?TransferPlayerUIOptions $serverTransferSettings = null;
 
 	/**
 	 * @generate-create-func
@@ -49,6 +51,9 @@ class TransferPacket extends DataPacket implements ClientboundPacket{
 		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_40){
 			$this->gatheringsConfig = CommonTypes::readOptional($in, fn(ByteBufferReader $in) => GatheringJoinInfo::read($in, $protocolId));
 		}
+		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_70){
+			$this->serverTransferSettings = CommonTypes::readOptional($in, TransferPlayerUIOptions::read(...));
+		}
 	}
 
 	protected function encodePayload(ByteBufferWriter $out, int $protocolId) : void{
@@ -59,6 +64,9 @@ class TransferPacket extends DataPacket implements ClientboundPacket{
 		}
 		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_40){
 			CommonTypes::writeOptional($out, $this->gatheringsConfig, fn(ByteBufferWriter $out, GatheringJoinInfo $v) => $v->write($out, $protocolId));
+		}
+		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_70){
+			CommonTypes::writeOptional($out, $this->serverTransferSettings, static fn(ByteBufferWriter $out, TransferPlayerUIOptions $options) => $options->write($out));
 		}
 	}
 

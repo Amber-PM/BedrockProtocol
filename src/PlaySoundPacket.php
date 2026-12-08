@@ -34,6 +34,8 @@ class PlaySoundPacket extends DataPacket implements ClientboundPacket{
 	public ?int $serverSoundHandle = null;
 	public bool $bypassListenerRangeCheck = false;
 	public ?float $playbackPositionSeconds = null;
+	public ?float $startDelaySeconds = null;
+	public ?int $entityToAttachToId = null;
 	/**
 	 * @generate-create-func
 	 */
@@ -79,6 +81,10 @@ class PlaySoundPacket extends DataPacket implements ClientboundPacket{
 		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_50){
 			$this->playbackPositionSeconds = CommonTypes::readOptional($in, LE::readFloat(...));
 		}
+		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_70){
+			$this->startDelaySeconds = CommonTypes::readOptional($in, LE::readFloat(...));
+			$this->entityToAttachToId = CommonTypes::readOptional($in, CommonTypes::getActorRuntimeId(...));
+		}
 	}
 
 	protected function encodePayload(ByteBufferWriter $out, int $protocolId) : void{
@@ -97,6 +103,10 @@ class PlaySoundPacket extends DataPacket implements ClientboundPacket{
 		}
 		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_50){
 			CommonTypes::writeOptional($out, $this->playbackPositionSeconds, LE::writeFloat(...));
+		}
+		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_70){
+			CommonTypes::writeOptional($out, $this->startDelaySeconds, LE::writeFloat(...));
+			CommonTypes::writeOptional($out, $this->entityToAttachToId, CommonTypes::putActorRuntimeId(...));
 		}
 	}
 

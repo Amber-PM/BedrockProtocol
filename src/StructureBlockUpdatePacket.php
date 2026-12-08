@@ -27,6 +27,7 @@ class StructureBlockUpdatePacket extends DataPacket implements ServerboundPacket
 	public StructureEditorData $structureEditorData;
 	public bool $isPowered;
 	public bool $waterlogged;
+	public bool $keepStructureVoid = false;
 
 	/**
 	 * @generate-create-func
@@ -45,6 +46,9 @@ class StructureBlockUpdatePacket extends DataPacket implements ServerboundPacket
 		$this->structureEditorData = CommonTypes::getStructureEditorData($in, $protocolId);
 		$this->isPowered = CommonTypes::getBool($in);
 		$this->waterlogged = CommonTypes::getBool($in);
+		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_70){
+			$this->keepStructureVoid = CommonTypes::getBool($in);
+		}
 	}
 
 	protected function encodePayload(ByteBufferWriter $out, int $protocolId) : void{
@@ -52,6 +56,9 @@ class StructureBlockUpdatePacket extends DataPacket implements ServerboundPacket
 		CommonTypes::putStructureEditorData($out, $protocolId, $this->structureEditorData);
 		CommonTypes::putBool($out, $this->isPowered);
 		CommonTypes::putBool($out, $this->waterlogged);
+		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_70){
+			CommonTypes::putBool($out, $this->keepStructureVoid);
+		}
 	}
 
 	public function handle(PacketHandlerInterface $handler) : bool{
