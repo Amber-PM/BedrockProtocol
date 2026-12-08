@@ -16,14 +16,22 @@ namespace pocketmine\network\mcpe\protocol\types;
 
 use pmmp\encoding\ByteBufferReader;
 use pmmp\encoding\ByteBufferWriter;
+use pmmp\encoding\VarInt;
+use pocketmine\network\mcpe\protocol\PacketDecodeException;
 use pocketmine\network\mcpe\protocol\serializer\CommonTypes;
+use function strlen;
 
 final class MusicPlaybackFailureEntry{
+	private const MAX_DESCRIPTION_BYTES = 65536;
 
 	public function __construct(
 		private readonly MusicPlaybackState $state,
 		private readonly string $description
-	){}
+	){
+		if(strlen($this->description) > self::MAX_DESCRIPTION_BYTES){
+			throw new \InvalidArgumentException("Music playback failure description exceeds " . self::MAX_DESCRIPTION_BYTES . " bytes");
+		}
+	}
 
 	public function getState() : MusicPlaybackState{
 		return $this->state;
@@ -35,8 +43,11 @@ final class MusicPlaybackFailureEntry{
 
 	public static function read(ByteBufferReader $in) : self{
 		$state = MusicPlaybackState::fromPacket(CommonTypes::getString($in));
-		$description = CommonTypes::getString($in);
-		return new self($state, $description);
+		$descriptionLength = VarInt::readUnsignedInt($in);
+		if($descriptionLength > self::MAX_DESCRIPTION_BYTES){
+			throw new PacketDecodeException("Music playback failure description exceeds " . self::MAX_DESCRIPTION_BYTES . " bytes");
+		}
+		return new self($state, $in->readByteArray($descriptionLength));
 	}
 
 	public function write(ByteBufferWriter $out) : void{

@@ -26,6 +26,9 @@ use function strlen;
 final class VirtualContainerOpenPacket extends DataPacket implements ClientboundPacket{
 	public const NETWORK_ID = ProtocolInfo::VIRTUAL_CONTAINER_OPEN_PACKET;
 
+	private const MAX_TITLE_BYTES = 256;
+	private const MAX_SLOTS = 54;
+
 	private int $containerId;
 
 	private int $sessionId;
@@ -37,10 +40,15 @@ final class VirtualContainerOpenPacket extends DataPacket implements Clientbound
 
 	/**
 	 * @phpstan-param list<ItemStackWrapper> $slots
-	 *
-	 * @generate-create-func
 	 */
 	public static function create(int $containerId, int $sessionId, string $title, array $slots) : self{
+		if($containerId < 0 || $containerId > 255){
+			throw new \InvalidArgumentException("Container ID must fit in an unsigned byte");
+		}
+		$error = self::getValidationError($sessionId, $title, count($slots));
+		if($error !== null){
+			throw new \InvalidArgumentException($error);
+		}
 		$result = new self;
 		$result->containerId = $containerId;
 		$result->sessionId = $sessionId;
@@ -69,6 +77,15 @@ final class VirtualContainerOpenPacket extends DataPacket implements Clientbound
 		return $this->slots;
 	}
 
+	private static function getValidationError(int $sessionId, string $title, int $slotCount) : ?string{
+		return match(true){
+			$sessionId === 0 => "Virtual container session ID must be nonzero",
+			strlen($title) > self::MAX_TITLE_BYTES => "Virtual container title exceeds " . self::MAX_TITLE_BYTES . " bytes",
+			$slotCount < 1 || $slotCount > self::MAX_SLOTS => "Invalid virtual container slot count: $slotCount",
+			default => null,
+		};
+	}
+
 	protected function encodePayload(ByteBufferWriter $out, int $protocolId) : void{
 		if($protocolId < ProtocolInfo::PROTOCOL_1_26_70){
 			throw new \InvalidArgumentException(self::class . " requires Bedrock 26.70");
@@ -86,17 +103,22 @@ final class VirtualContainerOpenPacket extends DataPacket implements Clientbound
 		if($protocolId < ProtocolInfo::PROTOCOL_1_26_70){
 			throw new PacketDecodeException(self::class . " requires Bedrock 26.70");
 		}
-		$this->containerId = Byte::readUnsigned($in);
-		$this->sessionId = VarInt::readUnsignedLong($in);
-		$this->title = CommonTypes::getString($in);
+		$containerId = Byte::readUnsigned($in);
+		$sessionId = VarInt::readUnsignedLong($in);
+		$title = CommonTypes::getString($in);
 		$count = VarInt::readUnsignedInt($in);
-		if($this->sessionId === 0 || strlen($this->title) > 256 || $count < 1 || $count > 54){
-			throw new PacketDecodeException("Invalid virtual container");
+		$error = self::getValidationError($sessionId, $title, $count);
+		if($error !== null){
+			throw new PacketDecodeException($error);
 		}
-		$this->slots = [];
+		$slots = [];
 		for($i = 0; $i < $count; ++$i){
-			$this->slots[] = CommonTypes::getItemStackWrapper($in, $protocolId, true);
+			$slots[] = CommonTypes::getItemStackWrapper($in, $protocolId, true);
 		}
+		$this->containerId = $containerId;
+		$this->sessionId = $sessionId;
+		$this->title = $title;
+		$this->slots = $slots;
 	}
 
 	public function handle(PacketHandlerInterface $handler) : bool{

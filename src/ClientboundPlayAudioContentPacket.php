@@ -26,12 +26,12 @@ final class ClientboundPlayAudioContentPacket extends DataPacket implements Clie
 	private string $sharedMetadata; //compact JWT in spec
 	private string $playbackContent; //compact JWT in spec
 	private AudioContentPlaybackType $playbackType;
-	private ?PlaySoundPacket $playSound = null;
+	private PlaySoundPacket $playSound;
 
 	/**
 	 * @generate-create-func
 	 */
-	public static function create(string $sharedMetadata, string $playbackContent, AudioContentPlaybackType $playbackType, ?PlaySoundPacket $playSound = null) : self{
+	public static function create(string $sharedMetadata, string $playbackContent, AudioContentPlaybackType $playbackType, PlaySoundPacket $playSound) : self{
 		$result = new self;
 		$result->sharedMetadata = $sharedMetadata;
 		$result->playbackContent = $playbackContent;
@@ -53,7 +53,7 @@ final class ClientboundPlayAudioContentPacket extends DataPacket implements Clie
 	}
 
 	public function getPlaySound() : PlaySoundPacket{
-		return $this->playSound ?? throw new \LogicException("No PlaySound payload for this protocol");
+		return $this->playSound;
 	}
 
 	protected function decodePayload(ByteBufferReader $in, int $protocolId) : void{
@@ -61,9 +61,9 @@ final class ClientboundPlayAudioContentPacket extends DataPacket implements Clie
 		$this->playbackContent = CommonTypes::getString($in);
 		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_70){
 			$this->playbackType = AudioContentPlaybackType::fromNetworkName(CommonTypes::getString($in));
-			return;
+		}else{
+			$this->playbackType = AudioContentPlaybackType::fromPacket(Byte::readUnsigned($in));
 		}
-		$this->playbackType = AudioContentPlaybackType::fromPacket(Byte::readUnsigned($in));
 		$this->playSound = new PlaySoundPacket();
 		$this->playSound->decodePayload($in, $protocolId);
 	}
@@ -73,10 +73,10 @@ final class ClientboundPlayAudioContentPacket extends DataPacket implements Clie
 		CommonTypes::putString($out, $this->playbackContent);
 		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_70){
 			CommonTypes::putString($out, $this->playbackType->getNetworkName());
-			return;
+		}else{
+			Byte::writeUnsigned($out, $this->playbackType->value);
 		}
-		Byte::writeUnsigned($out, $this->playbackType->value);
-		$this->getPlaySound()->encodePayload($out, $protocolId);
+		$this->playSound->encodePayload($out, $protocolId);
 	}
 
 	public function handle(PacketHandlerInterface $handler) : bool{

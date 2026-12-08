@@ -23,14 +23,19 @@ use function count;
 final class ClientboundMusicPlaybackFailurePacket extends DataPacket implements ClientboundPacket{
 	public const NETWORK_ID = ProtocolInfo::CLIENTBOUND_MUSIC_PLAYBACK_FAILURE_PACKET;
 
+	private const MAX_FAILURES = 28;
+
 	/** @var MusicPlaybackFailureEntry[] */
 	private array $failures;
 
 	/**
-	 * @generate-create-func
 	 * @param MusicPlaybackFailureEntry[] $failures
 	 */
 	public static function create(array $failures) : self{
+		$count = count($failures);
+		if($count > self::MAX_FAILURES){
+			throw new \InvalidArgumentException("Too many music playback failures: $count");
+		}
 		$result = new self;
 		$result->failures = $failures;
 		return $result;
@@ -56,13 +61,14 @@ final class ClientboundMusicPlaybackFailurePacket extends DataPacket implements 
 			throw new PacketDecodeException(self::class . " requires Bedrock 26.70");
 		}
 		$count = VarInt::readUnsignedInt($in);
-		if($count > 28){
+		if($count > self::MAX_FAILURES){
 			throw new PacketDecodeException("Too many music playback failures: $count");
 		}
-		$this->failures = [];
+		$failures = [];
 		for($i = 0; $i < $count; ++$i){
-			$this->failures[] = MusicPlaybackFailureEntry::read($in);
+			$failures[] = MusicPlaybackFailureEntry::read($in);
 		}
+		$this->failures = $failures;
 	}
 
 	public function handle(PacketHandlerInterface $handler) : bool{
