@@ -14,11 +14,11 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: pmmp/setup-php-action@3.2.0
         with:
           php-version: ${{ matrix.php }}
-          ini-values: memory_limit=-1
-          extensions: encoding-pmmp/ext-encoding@master
+          install-path: ./bin
+          pm-version-major: 5
 
       - name: Load Composer package cache
         uses: actions/cache@v4
