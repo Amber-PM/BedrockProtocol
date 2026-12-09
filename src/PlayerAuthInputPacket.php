@@ -294,7 +294,10 @@ class PlayerAuthInputPacket extends DataPacket implements ServerboundPacket{
 				CommonTypes::readDummyOptional($in);
 			}
 			$this->inputFlags = new BitSet(PlayerAuthInputFlags::NUMBER_OF_FLAGS);
-			foreach(CommonTypes::readList($in, VarInt::readSignedInt(...)) as $flag){
+			foreach(CommonTypes::readList($in, VarInt::readSignedInt(...), PlayerAuthInputFlags::NUMBER_OF_FLAGS) as $flag){
+				if($flag < 0 || $flag >= PlayerAuthInputFlags::NUMBER_OF_FLAGS){
+					throw new PacketDecodeException("Input flag $flag is out of range");
+				}
 				if($this->inputFlags->get($flag)){
 					throw new PacketDecodeException("Duplicate input flag $flag");
 				}
@@ -318,7 +321,7 @@ class PlayerAuthInputPacket extends DataPacket implements ServerboundPacket{
 			$this->itemInteractionData = $readOpt($in, fn(ByteBufferReader $in) => ItemInteractionData::read($in, $protocolId));
 			$this->itemStackRequest = $readOpt($in, fn(ByteBufferReader $in) => ItemStackRequest::read($in, $protocolId));
 
-			$this->blockActions = $readOpt($in, fn(ByteBufferReader $in) => CommonTypes::readList($in, fn(ByteBufferReader $in) => PlayerBlockAction::read($in, $protocolId)));
+			$this->blockActions = $readOpt($in, fn(ByteBufferReader $in) => CommonTypes::readList($in, fn(ByteBufferReader $in) => PlayerBlockAction::read($in, $protocolId), ListSizeLimits::PLAYER_AUTH_INPUT_BLOCK_ACTIONS));
 			$vehicleRotation = $readOpt($in, CommonTypes::getVector2(...));
 			$vehicleActorUniqueId = $readOpt($in, CommonTypes::getActorUniqueId(...));
 			if($vehicleRotation !== null && $vehicleActorUniqueId !== null){

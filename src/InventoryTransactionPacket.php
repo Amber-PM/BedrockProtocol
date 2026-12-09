@@ -60,17 +60,9 @@ class InventoryTransactionPacket extends DataPacket implements ClientboundPacket
 		$this->requestId = CommonTypes::readLegacyItemStackRequestId($in);
 
 		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_30){
-			$this->requestChangedSlots = CommonTypes::readOptional($in, static function(ByteBufferReader $in) : array{
-				$result = [];
-				for($i = 0, $len = VarInt::readUnsignedInt($in); $i < $len; ++$i){
-					$result[] = InventoryTransactionChangedSlotsHack::read($in);
-				}
-				return $result;
-			});
+			$this->requestChangedSlots = CommonTypes::readOptional($in, static fn(ByteBufferReader $in) : array => CommonTypes::readList($in, InventoryTransactionChangedSlotsHack::read(...), ListSizeLimits::INVENTORY_TRANSACTION_CHANGED_SLOTS));
 		}elseif($this->requestId !== 0){
-			for($i = 0, $len = VarInt::readUnsignedInt($in); $i < $len; ++$i){
-				$this->requestChangedSlots[] = InventoryTransactionChangedSlotsHack::read($in);
-			}
+			$this->requestChangedSlots = CommonTypes::readList($in, InventoryTransactionChangedSlotsHack::read(...), ListSizeLimits::INVENTORY_TRANSACTION_CHANGED_SLOTS);
 		}
 
 		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_30 && $protocolId < ProtocolInfo::PROTOCOL_1_26_50){
